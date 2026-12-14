@@ -57,6 +57,11 @@ namespace osu.Game.Screens.Play
         [CanBeNull]
         private INotificationOverlay notifications { get; set; }
 
+        /// <summary>
+        /// osu-nn fork: online score submission is disabled. Do not change this.
+        /// </summary>
+        public static readonly bool SUBMISSION_DISABLED = true;
+
         private readonly Lock scoreSubmissionLock = new Lock();
         private TaskCompletionSource<bool> scoreSubmissionSource;
 
@@ -101,6 +106,14 @@ namespace osu.Game.Screens.Play
         {
             // Token request construction should happen post-load to allow derived classes to potentially prepare DI backings that are used to create the request.
             var tcs = new TaskCompletionSource<bool>();
+
+            // osu-nn fork: online score submission is permanently disabled. Never request a submission token.
+            // Solo play continues offline (scores and replays are saved locally); online-only modes exit.
+            if (SUBMISSION_DISABLED)
+            {
+                handleTokenFailure(new InvalidOperationException("Score submission is disabled in this build."));
+                return false;
+            }
 
             if (Mods.Value.Any(m => !m.UserPlayable))
             {
@@ -279,6 +292,13 @@ namespace osu.Game.Screens.Play
 
         private Task submitScore(Score score)
         {
+            // osu-nn fork: second guard, in case a token is ever obtained by another path.
+            if (SUBMISSION_DISABLED)
+            {
+                Logger.Log("Score submission is disabled in this build, skipping");
+                return Task.CompletedTask;
+            }
+
             var masterClock = GameplayClockContainer as MasterGameplayClockContainer;
 
             if (masterClock?.PlaybackRateValid.Value != true)

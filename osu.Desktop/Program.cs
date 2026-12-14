@@ -20,10 +20,12 @@ namespace osu.Desktop
 {
     public static class Program
     {
+// osu-nn fork: use a separate storage directory so this build never shares a database,
+// login or settings with an official lazer install.
 #if DEBUG
-        private const string base_game_name = @"osu-development";
+        private const string base_game_name = @"osu-nn-development";
 #else
-        private const string base_game_name = @"osu";
+        private const string base_game_name = @"osu-nn";
 #endif
 
         private static LegacyTcpIpcProvider? legacyIpc;

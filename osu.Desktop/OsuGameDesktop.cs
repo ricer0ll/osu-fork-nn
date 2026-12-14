@@ -116,10 +116,8 @@ namespace osu.Desktop
             if (IsFirstRun)
                 LocalConfig.SetValue(OsuSetting.ReleaseStream, Version.Contains("-tachyon") ? ReleaseStream.Tachyon : ReleaseStream.Lazer);
 
-            if (IsPackageManaged)
-                return new NoActionUpdateManager();
-
-            return new VelopackUpdateManager();
+            // osu-nn fork: never self-update, as an update would replace this build with an official one.
+            return new NoActionUpdateManager();
         }
 
         public override bool RestartAppWhenExited()
