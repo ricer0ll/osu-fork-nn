@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using osu.Game.OsuNN;
 using System;
 using System.IO;
 using System.Reflection;
@@ -141,6 +142,10 @@ namespace osu.Desktop
 
             base.LoadComplete();
 
+            // osu-nn fork: one-way game-state feed for the bot (Unix socket; never reads input).
+            BotSideChannel.Start(Version, typeof(OsuGameDesktop).Assembly
+                                                            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? string.Empty);
+
             LoadComponentAsync(new DiscordRichPresence(), Add);
 
             switch (RuntimeInfo.OS)
@@ -181,6 +186,7 @@ namespace osu.Desktop
         protected override void Dispose(bool isDisposing)
         {
             base.Dispose(isDisposing);
+            BotSideChannel.Stop(); // osu-nn fork
             osuSchemeLinkIPCChannel?.Dispose();
             archiveImportIPCChannel?.Dispose();
         }

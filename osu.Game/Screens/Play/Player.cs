@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using osu.Game.OsuNN;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -215,7 +216,13 @@ namespace osu.Game.Screens.Play
             HealthProcessor.NewJudgement += _ => HealthProcessor.PopulateScore(Score.ScoreInfo);
 
             gameActive.BindValueChanged(_ => updatePauseOnFocusLostState(), true);
+
+            // osu-nn fork: report live (non-replay) gameplay to the bot side channel. Read-only.
+            if (this is SubmittingPlayer && BotSideChannel.Current != null)
+                AddInternal(botReporter = new BotGameplayReporter(DrawableRuleset, GameplayClockContainer, ScoreProcessor, GameplayState, Beatmap.Value));
         }
+
+        private BotGameplayReporter botReporter;
 
         /// <summary>
         /// Run any recording / playback setup for replays.
@@ -774,6 +781,7 @@ namespace osu.Game.Screens.Play
                 return false;
 
             isRestarting = true;
+            botReporter?.ReportRestart(); // osu-nn fork
 
             // at the point of restarting the track should either already be paused or the volume should be zero.
             // stopping here is to ensure music doesn't become audible after exiting back to PlayerLoader.
@@ -1195,6 +1203,7 @@ namespace osu.Game.Screens.Play
 
         public override bool OnExiting(ScreenExitEvent e)
         {
+            botReporter?.ReportExit(); // osu-nn fork
             screenSuspension?.RemoveAndDisposeImmediately();
 
             // Eagerly clean these up as disposal of child components is asynchronous and may leave sounds playing beyond user expectations.

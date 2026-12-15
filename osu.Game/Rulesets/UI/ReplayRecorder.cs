@@ -3,6 +3,8 @@
 
 #nullable disable
 
+using osu.Framework.Logging;
+using osu.Game.OsuNN;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -73,8 +75,36 @@ namespace osu.Game.Rulesets.UI
             RecordFrame(true);
         }
 
+        private bool botCursorBroken; // osu-nn fork
+
         public override void RecordFrame(bool important)
         {
+            // osu-nn fork: publish every input update to the bot side channel (read-only).
+            var botChannel = BotSideChannel.Current;
+
+            if (botChannel?.IsConnected == true && !botCursorBroken)
+            {
+                try
+                {
+                    var botPosition = ScreenSpaceToGamefield?.Invoke(inputManager.CurrentState.Mouse.Position) ?? inputManager.CurrentState.Mouse.Position;
+                    byte keys = 0;
+
+                    foreach (var action in pressedActions)
+                    {
+                        int bit = Convert.ToInt32(action);
+                        if (bit < 2)
+                            keys |= (byte)(1 << bit);
+                    }
+
+                    botChannel.SendCursor(Time.Current, botPosition.X, botPosition.Y, keys);
+                }
+                catch (Exception e)
+                {
+                    botCursorBroken = true;
+                    Logger.Error(e, "[osu-nn] Cursor reporting failed; disabled for this play");
+                }
+            }
+
             var last = target.Replay.Frames.LastOrDefault();
 
             if (!important && last != null && Time.Current - last.Time < (1000d / RecordFrameRate) * Clock.Rate)
