@@ -720,7 +720,7 @@ namespace osu.Game.Online.API
     {
         public GuestUser()
         {
-            Username = @"Guest";
+            Username = @"Miko"; // osu-nn fork: offline player name
             Id = SYSTEM_USER_ID;
         }
     }
